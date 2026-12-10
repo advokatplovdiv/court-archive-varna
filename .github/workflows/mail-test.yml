@@ -11,11 +11,31 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q requests beautifulsoup4
       - name: Send test mail
         env:
           MAIL_FROM: ${{ secrets.MAIL_FROM }}
           MAIL_TO: ${{ secrets.MAIL_TO }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
         run: |
-          python -c "import scrape; scrape.send_alert('Архив: проба на имейла', 'Пробен имейл от архива. Щом го получавате, известията при пауза работят.', force=True); assert scrape.LAST_MAIL > 0, 'имейлът не тръгна'"
+          python - <<'PY'
+          import os, smtplib
+          from email.mime.text import MIMEText
+          s, t, p = (os.environ.get(k, "") for k in ("MAIL_FROM", "MAIL_TO", "GMAIL_APP_PASSWORD"))
+          for name, v in (("MAIL_FROM", s), ("MAIL_TO", t), ("PASSWORD", p)):
+              print(name, "дължина", len(v), "ascii", v.isascii(), "интервали в краищата", v != v.strip(), "нов ред", "\n" in v or "\r" in v)
+          print("букви в паролата (без интервали):", len(p.replace(" ", "")))
+          msg = MIMEText("Пробен имейл от архива. Щом го получавате, известията при пауза работят.", "plain", "utf-8")
+          msg["Subject"] = "Архив: проба на имейла"
+          msg["From"] = s.strip()
+          msg["To"] = t.strip()
+          smtp = smtplib.SMTP_SSL("smtp.gmail.com", 465, timeout=60)
+          print("свързан:", smtp.ehlo()[0])
+          try:
+              smtp.login(s.strip(), p.strip())
+              print("вход: OK")
+          except Exception as e:
+              print("вход НЕ:", type(e).__name__, e); raise SystemExit(1)
+          smtp.send_message(msg)
+          print("изпратен")
+          smtp.quit()
+          PY
