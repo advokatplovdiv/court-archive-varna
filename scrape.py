@@ -25,7 +25,7 @@ import requests
 from bs4 import BeautifulSoup
 
 COURTS = {
-    "os_varna": "https://varna-os.justice.bg/bg/case-info/actove",
+    # os_varna е преместен в court-archive-os-varna (11.12.2026)
     "rs_varna": "https://varna-rs.justice.bg/bg/5545",
     "adms_varna": "https://varna-adms.justice.bg/bg/365",
 }
